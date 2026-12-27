@@ -1,0 +1,14 @@
+{
+  "name": "datastore-demo",
+  "version": "1.0.0",
+  "description": "A small web application on the REST API of the CloverDX Data Store",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "sample": "node --env-file=.env sample.ts",
+    "start": "node --env-file=.env server.ts",
+    "types": "node --env-file=.env types.ts shop.orders shop.order_comments"
+  }
+}

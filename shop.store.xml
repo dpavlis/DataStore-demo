@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dataStoreNamespace xmlns="http://cloveretl.com/server/data" formatVersion="1">
+    <name>shop</name>
+    <kind>SHARED</kind>
+    <description>Customers and their orders</description>
+    <datasets>
+        <dataset name="customers">
+            <description>One row for each customer</description>
+            <fields>
+                <field name="customer_id" type="long" nullable="false"/>
+                <field name="name" type="string" length="100" nullable="false"/>
+                <field name="country" type="string" length="2" nullable="false"/>
+            </fields>
+            <key>
+                <fieldName>customer_id</fieldName>
+            </key>
+        </dataset>
+        <dataset name="orders">
+            <description>Orders of the customers; amount is in EUR</description>
+            <fields>
+                <field name="order_id" type="long" nullable="false"/>
+                <field name="customer_id" type="long" nullable="false"/>
+                <field name="country" type="string" length="2" nullable="false"/>
+                <field name="status" type="string" length="10" nullable="false"/>
+                <field name="amount" type="decimal" precision="12" scale="2" nullable="false"/>
+                <field name="ordered_at" type="date" nullable="false"/>
+            </fields>
+            <key>
+                <fieldName>order_id</fieldName>
+            </key>
+            <indexes>
+                <index>
+                    <fieldName>ordered_at</fieldName>
+                </index>
+            </indexes>
+        </dataset>
+        <dataset name="order_comments">
+            <description>What people wrote about an order</description>
+            <fields>
+                <field name="comment_id" type="string" length="36" nullable="false"/>
+                <field name="order_id" type="long" nullable="false"/>
+                <field name="author" type="string" length="100" nullable="false"/>
+                <field name="text" type="string" length="500" nullable="false"/>
+                <field name="created_at" type="date" nullable="false"/>
+            </fields>
+            <key>
+                <fieldName>comment_id</fieldName>
+            </key>
+            <indexes>
+                <index>
+                    <fieldName>order_id</fieldName>
+                </index>
+            </indexes>
+        </dataset>
+    </datasets>
+</dataStoreNamespace>
