@@ -1,5 +1,10 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 const BASE = process.env.STORE_URL ?? '';
 const TOKEN = process.env.STORE_TOKEN ?? '';
+
+/** The login of the user for whom the calls of the current request are made. */
+export const signedInUser = new AsyncLocalStorage<string>();
 
 export interface RecordPage<T> {
   dataset: string;
@@ -56,6 +61,9 @@ export async function call<T>(method: string, path: string, options: CallOptions
     Authorization: `Bearer ${options.token ?? TOKEN}`,
     ...options.headers,
   };
+  // a call with a token of its own is made as the owner of that token
+  const user = options.token === undefined ? signedInUser.getStore() : undefined;
+  if (user !== undefined) headers['X-Clover-Act-As'] = encodeURIComponent(user);
   let body: string | undefined;
   if (typeof options.body === 'string') {
     body = options.body;

@@ -4,7 +4,9 @@ A small web application on the REST API of the CloverDX Data Store. It shows the
 
 The server side is TypeScript on Node.js, the page is plain JavaScript. There is no framework and nothing to install besides Node.js.
 
-> **The demo has no sign-in.** Everybody who reaches it can change the orders. It therefore accepts connections only from the same computer. Add the sign-in of your organization before you open it to others.
+The application calls with one API token that acts for its users: it names the user of each call in the header `X-Clover-Act-As`. The Data Store then applies that user's access and row policies, and its audit shows the user and the owner of the token.
+
+> **The demo has no sign-in.** The setting `APP_USER` stands for the user of a verified session: everybody who reaches the demo works as that user. It therefore accepts connections only from the same computer. Add the sign-in of your organization before you open it to others, and take the login from its session, never from what the browser sends.
 
 ## What you need
 
@@ -26,17 +28,19 @@ The demo uses a namespace named `shop`. If your Server already has a namespace w
 
    The answer has `"outcome": "APPLIED"`.
 
-2. **Create a token.** In the Server Console, open *Data Store* > *API tokens* and create a token with the access *Write*, limited to the namespace `shop`. Its owner needs the level *Write* on that namespace.
+2. **Create a group for the users of the application**, for example `shop_app`. Give it the permission *Use the Data Store* and the level *Write* on the namespace `shop`. Make a user a member of it. That user must not be a Data Store administrator: administrators can never be named. A user of LDAP or SAML must also have signed in to the Server recently (30 days by default).
 
-3. **Configure the demo.** Copy `.env.example` to `.env` and fill in the address of your Server and the token. Git ignores `.env`; never commit a token.
+3. **Create a token.** As a Data Store administrator, open *Data Store* > *API tokens* and create a token with the access *Write*, limited to the namespace `shop`, with the group in *Act for users of groups*. Its owner needs the level *Write* on that namespace, for the sample data. Give the owner no other access: a call that names no user acts as the owner.
 
-4. **Load the sample data**: 200 customers and 2,500 orders. You can repeat this; it writes the same records again.
+4. **Configure the demo.** Copy `.env.example` to `.env` and fill in the address of your Server, the token and the login of the user as `APP_USER`. Git ignores `.env`; never commit a token. Whoever has the token can act as every member of the group.
+
+5. **Load the sample data**: 200 customers and 2,500 orders. You can repeat this; it writes the same records again, as the owner of the token.
 
    ```bash
    npm run sample
    ```
 
-5. **Start the demo** and open <http://localhost:3000>.
+6. **Start the demo** and open <http://localhost:3000>.
 
    ```bash
    npm start
@@ -45,13 +49,15 @@ The demo uses a namespace named `shop`. If your Server already has a namespace w
 ## Things to try
 
 - Open the same order in two windows. Change its status in the first and then in the second. The second is told that the order was changed, and shows the new status.
+- Start the demo with `APP_USER` set to a user who is not in the group. The page says that this user has no access; the audit of the Data Store has the reason.
+- Look at the page *Audit* of the menu *Data Store* as `APP_USER`: it lists the calls made in that user's name.
 - Start the demo with a wrong token and load the list. The page shows a sentence for the user; the log has the code and the message of the error.
 
 ## The files
 
 | File | What it does |
 |---|---|
-| `store.ts` | The only file that calls the Data Store: the token, the timeout, one form for all errors |
+| `store.ts` | The only file that calls the Data Store: the token, the header that names the user, the timeout, one form for all errors |
 | `reading.ts` | Lists with filters and a cursor, one record, SQL, previews of slow queries, the age of a replica |
 | `writing.ts` | Adding, changing and deleting records |
 | `retry.ts` | Repeats a call after an error that goes away by itself |
@@ -66,11 +72,13 @@ The demo uses a namespace named `shop`. If your Server already has a namespace w
 
 ## How it works
 
+`server.ts` runs each request inside `signedInUser.run(login, …)`, and `store.ts` then names that user in every call. Query previews and replicas are not open in a user's name; the page uses neither.
+
 The browser talks only to `server.ts`. The token stays there, because the page must not know it and the Data Store API accepts no calls from pages of other addresses. The server has a few fixed routes and passes on neither SQL nor paths from the browser.
 
 ## Removing the demo
 
-Drop the datasets `shop.customers`, `shop.orders` and `shop.order_comments` and the namespace `shop` on the page *Data Store* of the Server Console, and revoke the token.
+Drop the datasets `shop.customers`, `shop.orders` and `shop.order_comments` and the namespace `shop` on the page *Data Store* of the Server Console, revoke the token and delete the group.
 
 ## License
 

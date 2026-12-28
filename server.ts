@@ -3,10 +3,13 @@ import type { IncomingMessage } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { getOrder, listComments, listOrders } from './reading.ts';
 import { addComment, changeStatus } from './writing.ts';
-import { StoreError } from './store.ts';
+import { signedInUser, StoreError } from './store.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const STATUSES = ['NEW', 'PAID', 'SHIPPED'];
+// the example has no sign-in; this login stands for the user of your own verified session
+const USER = process.env.APP_USER;
+if (!USER) throw new Error('Set APP_USER to the login of the user who works with the application.');
 const FILES: Record<string, [string, string]> = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
@@ -43,8 +46,8 @@ async function route(request: IncomingMessage, url: URL): Promise<unknown> {
     if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new BadInput('Reload the page and try again.');
     if (typeof text !== 'string' || !text.trim()) throw new BadInput('Write a comment.');
     if (text.length > 500) throw new BadInput('A comment has at most 500 characters.');
-    // take the author from the session of the signed-in user
-    const comment = { comment_id: id, order_id: orderId, author: 'Example user', text: text.trim() };
+    // the author is the signed-in user, never a value from the browser
+    const comment = { comment_id: id, order_id: orderId, author: signedInUser.getStore()!, text: text.trim() };
     if (!(await addComment(comment))) throw new NotFound();
     return { comments: await listComments(orderId) };
   }
@@ -75,8 +78,10 @@ function explain(error: unknown): [number, string] {
     case 'CHANGED_MEANWHILE': return [409, 'The order was changed in the meantime. Check it and save again.'];
     case 'REJECTED': return [409, 'This comment was saved already.'];
     case 'SNAPSHOT_GONE': return [410, 'The list was refreshed.'];
-    case 'UNAUTHORIZED':
-    case 'FORBIDDEN': return [502, 'The application cannot sign in to its data. Tell the administrator.'];
+    case 'ACT_AS_REFUSED':
+    case 'NAMESPACE_NOT_FOUND': return [403, 'You have no access to these orders. Ask the administrator.'];
+    case 'FORBIDDEN': return [403, 'You are not allowed to do this.'];
+    case 'UNAUTHORIZED': return [502, 'The application cannot sign in to its data. Tell the administrator.'];
     default: return [502, 'The data cannot be loaded now. Try again in a moment.'];
   }
 }
@@ -94,7 +99,8 @@ createServer(async (request, response) => {
   try {
     const file = FILES[url.pathname];
     if (file) return send(200, file[1], await readFile(new URL(file[0], import.meta.url)));
-    send(200, 'application/json', JSON.stringify(await route(request, url)));
+    // take the login from your own verified session, never from what the browser sends
+    send(200, 'application/json', JSON.stringify(await signedInUser.run(USER, () => route(request, url))));
   } catch (error) {
     const [status, message] = explain(error);
     send(status, 'application/json', JSON.stringify({ message }));
