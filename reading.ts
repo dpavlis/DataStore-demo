@@ -69,16 +69,20 @@ export interface Preview<T> {
   result?: QueryResult<T>;
 }
 
-export function startPreview<T>(sql: string, parameters: Record<string, unknown> = {}): Promise<Preview<T>> {
-  return call('POST', '/query/previews', { body: { sql, parameters, maxRows: 1000 } });
+export function startPreview<T>(
+  sql: string,
+  parameters: Record<string, unknown> = {},
+  token?: string,
+): Promise<Preview<T>> {
+  return call('POST', '/query/previews', { body: { sql, parameters, maxRows: 1000 }, token });
 }
 
-export function askPreview<T>(previewId: string): Promise<Preview<T>> {
-  return call('GET', `/query/previews/${encodeURIComponent(previewId)}`);
+export function askPreview<T>(previewId: string, token?: string): Promise<Preview<T>> {
+  return call('GET', `/query/previews/${encodeURIComponent(previewId)}`, { token });
 }
 
-export function cancelPreview(previewId: string): Promise<void> {
-  return call('DELETE', `/query/previews/${encodeURIComponent(previewId)}`);
+export function cancelPreview(previewId: string, token?: string): Promise<void> {
+  return call('DELETE', `/query/previews/${encodeURIComponent(previewId)}`, { token });
 }
 
 export interface Replica {
@@ -89,11 +93,12 @@ export interface Replica {
   nextRefreshAt: string | null;
 }
 
-export async function findReplica(dataset: string): Promise<Replica | undefined> {
+export async function findReplica(dataset: string, token?: string): Promise<Replica | undefined> {
   let cursor: string | undefined;
   do {
     const page = await call<{ members: Replica[]; nextCursor: string | null }>('GET', '/replicas', {
       query: { limit: 1000, cursor },
+      token,
     });
     const found = page.members.find((replica) => replica.name === dataset);
     if (found) return found;
