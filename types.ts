@@ -8,7 +8,9 @@ interface Schema {
 const NUMBERS = ['integer', 'long', 'number', 'decimal'];
 
 for (const dataset of process.argv.slice(2)) {
-  const schema = await call<Schema>('GET', `/datasets/${dataset}/schema`);
+  const schema = await call<Schema>('GET', `/datasets/${dataset}/schema`, {
+    token: process.env.STORE_OWN_TOKEN,
+  });
   const name = dataset.split('.')[1].replace(/(^|_)(\w)/g, (_, start, letter) => letter.toUpperCase());
   console.log(`/** ${dataset}, schema version ${schema.schemaVersion} */`);
   console.log(`export interface ${name} {`);

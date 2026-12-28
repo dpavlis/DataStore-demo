@@ -18,7 +18,8 @@ const orders = Array.from({ length: 2500 }, (_, i) => ({
   ordered_at: new Date(Date.UTC(2026, 0, 1 + ((i * 37) % 360), i % 24, 15)).toISOString(),
 }));
 
+const token = process.env.STORE_OWN_TOKEN;
 for (const [dataset, body] of Object.entries({ 'shop.customers': customers, 'shop.orders': orders })) {
   const query = { mode: 'upsert', schemaVersion: 1, failOnReject: true };
-  console.log(dataset, await call('POST', `/datasets/${dataset}/records`, { query, body }));
+  console.log(dataset, await call('POST', `/datasets/${dataset}/records`, { query, body, token }));
 }

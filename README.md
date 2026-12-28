@@ -30,11 +30,11 @@ The demo uses a namespace named `shop`. If your Server already has a namespace w
 
 2. **Create a group for the users of the application**, for example `shop_app`. Give it the permission *Use the Data Store* and the level *Write* on the namespace `shop`. Make a user a member of it. That user must not be a Data Store administrator: administrators can never be named. A user of LDAP or SAML must also have signed in to the Server recently (30 days by default).
 
-3. **Create a token.** As a Data Store administrator, open *Data Store* > *API tokens* and create a token with the access *Write*, limited to the namespace `shop`, with the group in *Act for users of groups*. Its owner needs the level *Write* on that namespace, for the sample data. Give the owner no other access: a call that names no user acts as the owner.
+3. **Create a token.** As a Data Store administrator, open *Data Store* > *API tokens* and create a token with the access *Write*, limited to the namespace `shop`, with the group in *Act for users of groups*. Every call with it must name a user; it never acts as its owner. Create a second, ordinary token with the access *Write* for the same namespace: `npm run sample` and `npm run types` use it, since they name no user. Its owner needs the level *Write* on `shop`.
 
-4. **Configure the demo.** Copy `.env.example` to `.env` and fill in the address of your Server, the token and the login of the user as `APP_USER`. Git ignores `.env`; never commit a token. Whoever has the token can act as every member of the group.
+4. **Configure the demo.** Copy `.env.example` to `.env` and fill in the address of your Server, both tokens and the login of the user as `APP_USER`. Git ignores `.env`; never commit a token. Whoever has the first token can act as every member of the group.
 
-5. **Load the sample data**: 200 customers and 2,500 orders. You can repeat this; it writes the same records again, as the owner of the token.
+5. **Load the sample data**: 200 customers and 2,500 orders. You can repeat this; it writes the same records again, as the owner of the ordinary token. Then you can take `STORE_OWN_TOKEN` out of `.env`.
 
    ```bash
    npm run sample
@@ -78,7 +78,7 @@ The browser talks only to `server.ts`. The token stays there, because the page m
 
 ## Removing the demo
 
-Drop the datasets `shop.customers`, `shop.orders` and `shop.order_comments` and the namespace `shop` on the page *Data Store* of the Server Console, revoke the token and delete the group.
+Drop the datasets `shop.customers`, `shop.orders` and `shop.order_comments` and the namespace `shop` on the page *Data Store* of the Server Console, revoke both tokens and delete the group.
 
 ## License
 
