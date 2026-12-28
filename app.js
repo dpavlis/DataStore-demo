@@ -138,6 +138,9 @@ $('signout').onclick = () => run(async () => {
 });
 
 run(async () => {
-  show((await api('/session')).user);
+  // without a session there is only the sign-in form, which api has shown already: nothing went wrong
+  const session = await api('/session').catch((error) => { if (error.status !== 401) throw error; });
+  if (!session) return;
+  show(session.user);
   await loadOrders();
 });
