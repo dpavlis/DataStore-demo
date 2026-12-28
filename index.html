@@ -10,11 +10,18 @@
   #message { color: #b00020; min-height: 1.5em; }
 </style>
 <h1>Orders</h1>
+<p id="message" role="status"></p>
+<form id="signin" method="post" hidden>
+  <label>User name <input name="user" autocomplete="username" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>Sign in</button>
+</form>
+<div id="app" hidden>
+<p>Signed in as <strong id="who"></strong> <button id="signout" type="button">Sign out</button></p>
 <form id="filter">
   <label>Status <select name="status"><option value="">All<option>NEW<option>PAID<option>SHIPPED</select></label>
   <label>Country <select name="country"><option value="">All<option>CZ<option>DE<option>SK<option>UK</select></label>
 </form>
-<p id="message" role="status"></p>
 <section id="detail" hidden>
   <h2 id="title"></h2>
   <form id="status">
@@ -32,5 +39,6 @@
   <tbody id="orders"></tbody>
 </table>
 <button id="more" type="button" hidden>Load more</button>
+</div>
 <script type="module" src="app.js"></script>
 </html>

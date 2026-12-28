@@ -12,8 +12,17 @@ async function api(path, method = 'GET', body) {
     body: body && JSON.stringify(body),
   });
   const answer = await response.json();
+  // the session has ended, or there is none yet
+  if (response.status === 401) show(null);
   if (!response.ok) throw Object.assign(new Error(answer.message), { status: response.status });
   return answer;
+}
+
+/** Shows the sign-in form, or the application of the signed-in user. */
+function show(user) {
+  $('signin').hidden = Boolean(user);
+  $('app').hidden = !user;
+  $('who').textContent = user ?? '';
 }
 
 /** Runs an action and shows its error, if it has one. */
@@ -109,4 +118,26 @@ $('comment').onsubmit = (event) => {
   });
 };
 
-run(() => loadOrders());
+$('signin').onsubmit = (event) => {
+  event.preventDefault();
+  run(async () => {
+    const { user, password } = $('signin').elements;
+    try {
+      await api('/sign-in', 'POST', { user: user.value, password: password.value });
+    } finally {
+      password.value = '';
+    }
+    // a new page: nothing of an earlier user stays on it
+    location.reload();
+  });
+};
+
+$('signout').onclick = () => run(async () => {
+  await api('/sign-out', 'POST', {});
+  location.reload();
+});
+
+run(async () => {
+  show((await api('/session')).user);
+  await loadOrders();
+});

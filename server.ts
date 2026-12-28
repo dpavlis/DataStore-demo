@@ -3,13 +3,11 @@ import type { IncomingMessage } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { getOrder, listComments, listOrders } from './reading.ts';
 import { addComment, changeStatus } from './writing.ts';
+import { Refused, signIn, signOut, userOf } from './session.ts';
 import { signedInUser, StoreError } from './store.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const STATUSES = ['NEW', 'PAID', 'SHIPPED'];
-// the example has no sign-in; this login stands for the user of your own verified session
-const USER = process.env.APP_USER;
-if (!USER) throw new Error('Set APP_USER to the login of the user who works with the application.');
 const FILES: Record<string, [string, string]> = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
@@ -70,6 +68,7 @@ async function readJson(request: IncomingMessage): Promise<any> {
 
 /** The status and the text for the user. */
 function explain(error: unknown): [number, string] {
+  if (error instanceof Refused) return [error.status, error.message];
   if (error instanceof BadInput) return [400, error.message];
   if (error instanceof NotFound) return [404, 'This order does not exist, or you may not see it.'];
   console.error(error);
@@ -99,8 +98,21 @@ createServer(async (request, response) => {
   try {
     const file = FILES[url.pathname];
     if (file) return send(200, file[1], await readFile(new URL(file[0], import.meta.url)));
-    // take the login from your own verified session, never from what the browser sends
-    send(200, 'application/json', JSON.stringify(await signedInUser.run(USER, () => route(request, url))));
+    let answer: unknown;
+    if (request.method === 'POST' && url.pathname === '/api/sign-in') {
+      const { user, password } = await readJson(request);
+      answer = { user: await signIn(request, response, user, password) };
+    } else if (request.method === 'POST' && url.pathname === '/api/sign-out') {
+      await readJson(request);
+      signOut(request, response);
+      answer = {};
+    } else {
+      // the login comes from the session, never from what the browser sends
+      const user = userOf(request);
+      if (!user) throw new Refused(401, 'Please sign in.');
+      answer = url.pathname === '/api/session' ? { user } : await signedInUser.run(user, () => route(request, url));
+    }
+    send(200, 'application/json', JSON.stringify(answer));
   } catch (error) {
     const [status, message] = explain(error);
     send(status, 'application/json', JSON.stringify({ message }));
